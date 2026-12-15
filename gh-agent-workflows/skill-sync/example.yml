@@ -1,0 +1,21 @@
+name: Skill Sync
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+  copilot-requests: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  run:
+    if: github.event.pull_request.merged == true
+    uses: elastic/ai-github-actions/.github/workflows/gh-aw-skill-sync.lock.yml@v0
+    with:
+      merged-pr-number: ${{ github.event.pull_request.number }}
+    secrets:
+      SKILL_SYNC_TOKEN: ${{ secrets.SKILL_SYNC_TOKEN }}

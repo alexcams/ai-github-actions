@@ -34,6 +34,7 @@ EXCLUDED_WORKFLOWS=(
   "release-update"
   "scheduled-audit"
   "scheduled-fix"
+  "skill-sync"
   "small-problem-fixer"
 )
 
