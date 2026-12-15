@@ -45,6 +45,11 @@ on:
         type: string
         required: false
         default: "the Streams backend"
+      source-kind:
+        description: "What the calling repository is: implementation (code that ships the behaviour) or spec (decisions that describe how it must behave)"
+        type: string
+        required: false
+        default: "implementation"
       additional-instructions:
         description: "Repo-specific instructions appended to the agent prompt"
         type: string
@@ -130,6 +135,7 @@ one draft skill PR up to date.
 - Skill repository: `${{ inputs.skill-repository }}`, branch `${{ inputs.skill-base-branch }}`,
   checked out at `./skill-repo` (sparse: Agent Builder skills and tools, the unit copilot, the unit
   routes, the distributor client, the unit schema).
+- The calling repository is a **${{ inputs.source-kind }}** source (see "Spec and implementation").
 - What the agent learns from, relative to `./skill-repo` (the "knowledge files"):
 
 ```
@@ -144,7 +150,8 @@ Everything you write to `${{ inputs.skill-repository }}` (PR title, PR body, com
 contents) is public. In those, never mention `${{ github.repository }}` by name, nor its PR numbers,
 titles, links, branch names, file paths, code or diff. Describe changes only as user-visible
 behaviour or as rules of the unit, and refer to this component only as
-"${{ inputs.component-name }}". Links to `elastic/kibana` PRs are fine.
+"${{ inputs.component-name }}". A spec decision may be named by its title, never linked, quoted or
+given a file path. Links to `elastic/kibana` PRs are fine.
 The comment you post on the merged PR in `${{ github.repository }}` is private, so it may reference
 anything.
 
@@ -163,18 +170,38 @@ checked by ${{ inputs.component-name }} and retried on its diagnostics, so a new
 even if no file mentions it; a file that states the old rule still misleads the model into drafts
 that fail, and must be fixed.
 
+A knowledge file may be new: a skill section, a tool description or a prompt that the change
+needs. Write knowledge only. Never write a tool's implementation, registration or tests: when the
+agent needs a new tool, describe it in the PR body (what it does, its inputs, what it returns,
+which Kibana route it calls) and add a ❌ row for it in the status table.
+
+## Spec and implementation
+
+- A **spec** source (an ADR or decision document) says how a feature must behave. It is the best
+  description of what the agent should know, but it is not shipped: every piece that implements it
+  still needs its own row.
+- An **implementation** source ships behaviour. When it does something the open skill PR does not
+  describe (for example an extra outcome or error), the implementation wins: it was reviewed with
+  the spec in mind. Update the skill to match and list the difference under `## Spec gaps` as
+  something the spec may need to catch up on. A spec gap never blocks the merge.
+- You only see the calling repository, the skill repository and public `elastic/kibana`. For a
+  row about another private component, keep the value the open skill PR already has; if there is
+  none, mark it ❔ not checked yet. That component's own run will update it.
+
 ## Steps
 
-1. **Understand the merged change.** Read the PR description and diff with the GitHub tools. Write
-   down the facts that changed for a client of ${{ inputs.component-name }}: a rule, a limit, a
-   field, a capability, an error. Refactors, metrics, logging, tests, CI and dependency bumps change
-   nothing.
+1. **Understand the merged change.** Read the PR description and diff with the GitHub tools; for a
+   spec source, read the merged decision documents in full in the checkout. Write down the facts
+   that changed for a client of the feature: a rule, a limit, a field, a capability, an outcome, an
+   error. Refactors, metrics, logging, tests, CI and dependency bumps change nothing.
 
 2. **Find where the knowledge files state those facts.** Read every knowledge file. Search them for
    the old value (for example a regex, a number, a field name, a type). Only a statement that the
    change makes wrong, or a missing statement that the agent needs to do its job, is a skill change.
-   A capability that none of the agent's tools can reach is not a skill change: mention it in the
-   comment (step 9) as a possible future tool, nothing more.
+   A new capability is a skill change when it serves what the skill's description says the agent is
+   for (for example, checking a pipeline before the user saves it); then the PR adds the knowledge
+   and describes the missing tool. A capability outside that purpose is not: mention it in the
+   comment (step 10), nothing more.
 
 3. **Check the Kibana side.** Users and tools reach ${{ inputs.component-name }} through Kibana: the
    unit routes (`routes/streams/unit/`), the distributor client (`lib/unit_config/`) and the unit
@@ -213,6 +240,8 @@ that fail, and must be fixed.
      ✅ merged, 🟡 in progress (with the `elastic/kibana` PR link), or ❌ not started.
      The "${{ inputs.component-name }}" row never has a link. Leave out pieces the change does not
      need.
+   - `## Spec gaps` (only when there are any): behaviour the implementation has and the spec does
+     not describe, each with one line on what the spec may need. Informational.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
 
 9. **Publish**, using only the safe-output tools:

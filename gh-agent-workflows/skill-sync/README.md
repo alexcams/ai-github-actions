@@ -23,6 +23,7 @@ it only by `component-name`.
 | `skill-base-branch` | `demo/skill-sync-copilot` | Branch that skill PRs target |
 | `skill-paths` | Streams Map skill, its three tools and the unit design prompt | Files the agent learns from, one per line |
 | `component-name` | `the Streams backend` | Public name for the calling repository's component |
+| `source-kind` | `implementation` | `spec` for a repository of decisions (ADRs): it describes the feature, and the implementation still needs its own rows |
 | `model` | `gpt-5.3-codex` | Copilot model |
 | `additional-instructions` | empty | Appended to the prompt |
 
