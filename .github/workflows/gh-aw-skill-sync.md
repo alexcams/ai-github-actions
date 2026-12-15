@@ -198,10 +198,13 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
 2. **Find where the knowledge files state those facts.** Read every knowledge file. Search them for
    the old value (for example a regex, a number, a field name, a type). Only a statement that the
    change makes wrong, or a missing statement that the agent needs to do its job, is a skill change.
-   A new capability is a skill change when it serves what the skill's description says the agent is
-   for (for example, checking a pipeline before the user saves it); then the PR adds the knowledge
-   and describes the missing tool. A capability outside that purpose is not: mention it in the
-   comment (step 10), nothing more.
+   **A new capability is a skill change** when a user of this skill would ask the agent about it or
+   to do it. Judge by the skill's description, not by today's tools. For example, trying a pipeline
+   on sample records before saving it belongs to a skill that builds and explains pipelines. That
+   no tool can reach the capability yet never makes it "No skill change": the PR adds the knowledge
+   now and describes the missing tool (step 8), and the tool gets a ❌ row. A capability no user of
+   the skill would ask for (internal plumbing, operator-only settings) is not a skill change:
+   mention it in the comment (step 10), nothing more.
 
 3. **Check the Kibana side.** Users and tools reach ${{ inputs.component-name }} through Kibana: the
    unit routes (`routes/streams/unit/`), the distributor client (`lib/unit_config/`) and the unit
@@ -217,8 +220,9 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
    nothing, say so.
 
 6. **Decide one outcome:**
-   - **No skill change**: no knowledge file states anything the change makes wrong, and nothing is
-     missing (including facts read at run time, and capabilities no tool can reach).
+   - **No skill change**: no knowledge file states anything the change makes wrong, and the change
+     adds nothing a user of the skill would ask about. Facts the agent reads at run time count as
+     present.
    - **New skill PR**: no matching open skill-sync PR exists and a knowledge file needs a change,
      now or once the rest of the work lands.
    - **Update the skill PR**: a matching one exists and it needs more changes, or its status
@@ -228,7 +232,12 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
    A change that still needs Kibana work before users see it is **not** "No skill change": it gets
    a pending skill PR whose "Ready to merge?" is "No".
 
-7. **Edit the knowledge files**, when needed. Change only the statements that are wrong or missing,
+7. **Edit or create the knowledge files**, when needed. For a new capability, add what the agent
+   must know to use it well: what it is for and when to offer it, what the user gets back (every
+   outcome or status, in plain words), its limits and errors, and how to explain a result. Put it
+   where it belongs: guidance on when to use it in the skill, and rules that a tool's prompt needs
+   in that prompt or in a new prompt file next to the others. Reference a tool that does not exist
+   yet by the id you propose for it in the PR body. Change only the statements that are wrong or missing,
    in the file where that fact lives, keeping each file's structure and voice. Write them as they
    must read once every piece has landed. If a test next to an edited file asserts the text you
    changed, update it too. Do not touch other code.
@@ -240,6 +249,8 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
      ✅ merged, 🟡 in progress (with the `elastic/kibana` PR link), or ❌ not started.
      The "${{ inputs.component-name }}" row never has a link. Leave out pieces the change does not
      need.
+   - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, the
+     proposed id, what it does, its inputs, what it returns and which Kibana route it calls.
    - `## Spec gaps` (only when there are any): behaviour the implementation has and the spec does
      not describe, each with one line on what the spec may need. Informational.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
