@@ -3,10 +3,14 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+    # Only what the skill can depend on.
+    paths:
+      - "api/**"
 
 permissions:
   actions: read
-  contents: read
+  # gh-aw's safe-output jobs declare contents: write. The agent job stays read-only.
+  contents: write
   copilot-requests: write
   issues: write
   pull-requests: write

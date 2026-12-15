@@ -2,8 +2,10 @@
 
 Keeps an AI agent skill that lives in another repository up to date with the code that implements it.
 
-After a PR merges, the agent reads the merged change and the skill, and decides whether the skill is
-now wrong or missing something users can do. It keeps at most one draft PR open in the skill
+After a PR merges, the agent reads the merged change and the files the AI agent learns from (the
+skill, its tools' descriptions and the prompts they use), and decides whether any of them now states
+something wrong or misses something the agent needs. Facts the agent reads at run time, such as the
+component catalogue, need no edit. It keeps at most one draft PR open in the skill
 repository: it opens one, pushes to the existing one, or leaves it alone. The PR body has an
 implementation status table (merged, in progress with links to upstream PRs, or not started) and a
 "Ready to merge?" verdict. It always comments its verdict on the merged PR.
@@ -18,8 +20,8 @@ it only by `component-name`.
 | --- | --- | --- |
 | `merged-pr-number` | required | Merged PR in the calling repository |
 | `skill-repository` | `alexcams/kibana` | Repository that holds the skill |
-| `skill-base-branch` | `demo/skill-sync-target` | Branch that skill PRs target |
-| `skill-path` | Streams unit skill | Skill file in the skill repository |
+| `skill-base-branch` | `demo/skill-sync-copilot` | Branch that skill PRs target |
+| `skill-paths` | Streams Map skill, its three tools and the unit design prompt | Files the agent learns from, one per line |
 | `component-name` | `the Streams backend` | Public name for the calling repository's component |
 | `model` | `gpt-5.3-codex` | Copilot model |
 | `additional-instructions` | empty | Appended to the prompt |
@@ -27,9 +29,18 @@ it only by `component-name`.
 ## Secrets
 
 `SKILL_SYNC_TOKEN`: fine-grained token with Contents and Pull requests write on `skill-repository`.
-Not needed while the skill-repository outputs are staged (dry run).
+The calling repository is read and commented on with the run's own `GITHUB_TOKEN`.
+
+## Calling it
+
+The caller grants `contents: write` (the gh-aw safe-output jobs require it), `issues: write`,
+`pull-requests: write` and `copilot-requests: write`. Limit the trigger with `paths:` to what the
+skill can depend on, such as the API specs. See `example.yml`.
 
 ## Status
 
-Proof of concept. The skill-repository outputs are staged: they only appear as a preview in the run
-summary until the `staged: true` lines are removed.
+Proof of concept. Next steps:
+- Trigger on changes in the transpiler, where most of the unit rules come from (a trigger in its
+  repository, or reading it on dependency bumps with an ephemeral token).
+- Comment on the root issue of the work instead of the merged PR.
+- Replace the personal token with an Elastic TokenPolicy token, and target `elastic/kibana`.
