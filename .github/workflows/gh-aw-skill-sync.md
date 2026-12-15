@@ -252,12 +252,19 @@ misleads the model into failing drafts, and must be fixed.
    merged PRs in `elastic/kibana` for it. Note what you find, with links. Do not guess: if you find
    nothing, say so.
 
-6. **Re-judge every status row**, on every run, before you decide. List the operations, fields
-   and outcomes the feature needs (see "Spec and implementation" for where the feature is
-   described). For each piece you can see, find the code that serves each of them and write down
-   the evidence: a file and what it does, or what is missing (for example, a handler that answers
-   501). From that evidence set the piece's status and its note. A row whose status or note
-   differs from the open skill PR's means the body must be updated.
+6. **Re-judge every status row**, on every run, before you decide.
+   a. List the feature's operations by name (for example `sample` and `simulate`), from where the
+      feature is described (see "Spec and implementation"), not from the merged diff. The merged
+      PR usually covers only some of them.
+   b. For each piece you can see, and for **each** operation, search that piece's code for the
+      handler that serves it and read it. Record one line per operation: the file, and whether it
+      serves the operation or not (a stub, `not implemented`, a 501, or no handler means not).
+      Search for those markers explicitly, for example with
+      `grep -rn -iE "not implemented|NotImplemented|501"` over the piece's code.
+   c. The piece is ✅ only if every operation is served, ❌ if none is, otherwise 🟡. Its note
+      names every operation with ✅ or ❌, for example "simulate ✅, sample ❌ (answers 501)".
+   d. A row whose status or note differs from the open skill PR's means the body must be updated.
+   Put the per-operation evidence of step b in the comment of step 11.
 
 7. **Decide one outcome:**
    - **No skill change**: no knowledge file states anything the change makes wrong, and the change
