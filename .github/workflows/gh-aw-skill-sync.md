@@ -63,10 +63,14 @@ strict: false
 checkout:
   # The calling repository, with history, to read the merged change.
   - fetch-depth: 0
+    # The skill token only reaches the skill repository, so the calling repository uses the
+    # workflow's own token, also in the safe_outputs job.
+    github-token: ${{ github.token }}
   # The branch that holds the skill, with the Kibana code next to it.
   - repository: ${{ inputs.skill-repository }}
     ref: ${{ inputs.skill-base-branch }}
     path: skill-repo
+    github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
     sparse-checkout: |
       x-pack/platform/plugins/shared/streams/server/agent_builder/
       x-pack/platform/plugins/shared/streams/server/routes/streams/unit/
