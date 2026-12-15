@@ -204,6 +204,19 @@ misleads the model into failing drafts, and must be fixed.
   describe (for example an extra outcome or error), the implementation wins: it was reviewed with
   the spec in mind. Update the skill to match and list the difference under `## Spec gaps` as
   something the spec may need to catch up on. A spec gap never blocks the merge.
+- **A piece's status says how much of the whole feature it delivers, never just that a PR
+  merged.** The yardstick is the feature as the spec describes it. When you cannot read the spec,
+  use the feature as the open skill PR describes it (its knowledge files and body), which an
+  earlier spec run wrote from the spec. Only without either, use the feature as the merged PR
+  describes it.
+  - ✅ merged: the piece delivers every operation, field and outcome the feature needs from it.
+  - 🟡 in progress: it delivers part. Say what works and what is missing.
+  - ❌ not started: it delivers none of it.
+  For an implementation source, judge the calling repository as it is after the merge, not only
+  the diff: for each operation the feature needs, find the code that serves it, and treat a stub,
+  a "not implemented" answer (for example a 501) or a missing handler as missing. Judge the
+  Kibana rows the same way. A merge that completes one part of a feature moves its row to 🟡, not
+  ✅.
 - You only see the calling repository, the skill repository and public `elastic/kibana`. For a
   row about another private component, keep the value the open skill PR already has; if there is
   none, mark it ❔ not checked yet. That component's own run will update it.
@@ -262,11 +275,13 @@ misleads the model into failing drafts, and must be fixed.
 
 8. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
    - `## What changes in the skill`: per edited file, what the agent is now told, in plain language.
-   - `## Implementation status`: one row for each of these pieces that the feature needs, using
-     these names: ${{ inputs.implementation-pieces }}. Mark each ✅ merged, 🟡 in progress (with
-     the `elastic/kibana` PR link), ❌ not started, or ❔ not checked yet (see "Spec and
-     implementation"). Rows for private components never have a link. Leave out pieces the feature
-     does not need, and keep rows an earlier run added.
+   - `## Implementation status`: a table `| Piece | Status | Notes |` with one row for each of
+     these pieces that the feature needs, using these names: ${{ inputs.implementation-pieces }}.
+     Status is ✅ merged, 🟡 in progress, ❌ not started, or ❔ not checked yet, by the rules in
+     "Spec and implementation". Notes say what the piece delivers and what is missing (always for
+     🟡 and ❌), with `elastic/kibana` PR links where they exist. Rows for private components never
+     have a link. Leave out pieces the feature does not need, and keep rows an earlier run added,
+     re-judging their status when this merge gives you new evidence.
    - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, its id
      constant, the description file you created, the Kibana route it calls, and anything its
      implementation needs that no description holds.
