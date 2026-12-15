@@ -45,6 +45,14 @@ on:
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/get_unit_tool.ts
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/get_unit_stats_tool.ts
           x-pack/platform/plugins/shared/streams/server/lib/unit_copilot/design_unit_prompt.ts
+      skill-checkout-paths:
+        description: "Folders of the skill repository to check out, one per line: the knowledge files and the code that serves the feature to users"
+        type: string
+        required: false
+        default: |
+          x-pack/platform/plugins/shared/streams/server/
+          x-pack/platform/plugins/shared/streams/common/
+          x-pack/platform/packages/shared/kbn-streams-schema/
       component-name:
         description: "Public name for the calling repository's component, used in the public skill PR"
         type: string
@@ -102,12 +110,7 @@ checkout:
     ref: ${{ inputs.skill-base-branch }}
     path: skill-repo
     github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
-    sparse-checkout: |
-      x-pack/platform/plugins/shared/streams/server/agent_builder/
-      x-pack/platform/plugins/shared/streams/server/lib/unit_copilot/
-      x-pack/platform/plugins/shared/streams/server/routes/streams/unit/
-      x-pack/platform/plugins/shared/streams/server/lib/unit_config/
-      x-pack/platform/packages/shared/kbn-streams-schema/src/models/
+    sparse-checkout: ${{ inputs.skill-checkout-paths }}
     fetch: ["skill-sync/*"]
 tools:
   github:
@@ -162,8 +165,8 @@ one draft skill PR up to date.
 
 - Merged PR in `${{ github.repository }}`: #${{ inputs.merged-pr-number }}
 - Skill repository: `${{ inputs.skill-repository }}`, branch `${{ inputs.skill-base-branch }}`,
-  checked out at `./skill-repo` (sparse: Agent Builder skills and tools, the unit copilot, the unit
-  routes, the distributor client, the unit schema).
+  checked out at `./skill-repo` (sparse: the folders in `skill-checkout-paths`, which hold the
+  knowledge files and the code that serves the feature to users).
 - The calling repository is a **${{ inputs.source-kind }}** source (see "Sources and precedence").
 - What the agent learns from, relative to `./skill-repo` (the "knowledge files"):
 
@@ -183,8 +186,8 @@ behaviour or as rules of the unit, and refer to this component only as
 "${{ inputs.component-name }}". A spec decision may be named by its title, never linked, quoted or
 given a file path. Links to `elastic/kibana` PRs are fine.
 The comment you post on the merged PR in `${{ github.repository }}` is private, so it may reference
-anything. This rule overrides the shared formatting and rigor guidance: evidence with file paths and
-line numbers goes only in that private comment.
+anything. This rule overrides the shared formatting and rigor guidance: evidence with file
+paths goes only in that private comment.
 
 ## Where each piece of knowledge lives
 
@@ -225,10 +228,13 @@ This run's source is **${{ inputs.source-kind }}**.
 
 **The newest decision wins, on the facts it decides.** "Newest" is by merge time, never by when a
 run happens. The open skill PR records each source in its `## Sources` table with its merge time.
-- If the merged PR is newer than every source recorded there, it decides the facts it changes:
-  the knowledge files follow it. The other side records the difference. After a spec source, a
-  piece whose behaviour differs from the decision becomes 🟡 with "must catch up with the
-  decision: …". After an implementation source, the difference goes under `## Spec gaps`.
+- If the merged PR is newer than every source recorded there, it decides the facts it changes.
+  **Always write each such fact into the knowledge files first** (step 7), then, in addition,
+  record the difference on the other side: after a spec source, a piece whose behaviour differs
+  from the decision becomes 🟡 with "must catch up with the decision: …"; after an
+  implementation source, the fact is also listed under `## Spec gaps`. A spec gap is never a
+  reason to leave a fact out of the knowledge files: every entry under `## Spec gaps` is stated
+  in them.
 - If a recorded source is newer than the merged PR (for example, a re-run of an old merge), do
   not change knowledge files: only re-judge the status rows.
 
@@ -253,51 +259,58 @@ work as defined above counts as missing.
 - 🟡 in progress: it serves some. The note names each part with ✅ or ❌.
 - ❌ not started: it serves none.
 
-You only see the calling repository, the skill repository and public `elastic/kibana`. For a row
-about another private component, keep the value the open skill PR already has; if there is none,
-mark it ❔ not checked yet. That component's own run will update it.
+You see the calling repository, the skill repository's checkout and public `elastic/kibana`. A
+piece that lives in any of them is always judged ✅, 🟡 or ❌, never ❔: search the checkout by the
+feature's own names to find its code. Only a row about another private component keeps the value
+the open skill PR already has, or ❔ not checked yet when there is none. That component's own run
+will update it.
 
 ## Steps
 
-1. **Understand the merged change.** Read the PR description and diff with the GitHub tools; for a
-   spec source, read the merged decision documents in full in the checkout. Write down the facts
-   that changed for a client of the feature: a rule, a limit, a field, a capability, an outcome, an
-   error. Refactors, metrics, logging, tests, CI and dependency bumps change nothing.
+Work economically: every turn re-reads the whole conversation. Read each file once, and only the
+parts you need (`grep -n` with context, or a line range) when a file is long. Do not dump whole
+diffs or tool outputs and page through them. Do not look up line numbers: a file path is enough
+evidence, here and in the comment.
 
-2. **Find where the knowledge files state those facts.** Read every knowledge file. Search them for
-   the old value (for example a regex, a number, a field name, a type). A statement the change makes
-   wrong, or a missing statement the agent needs, is a skill change.
-   **A new capability is a skill change** when a user of this skill would ask the agent about it or
-   to do it. Judge by the skill's description, not by today's tools. A missing tool
-   never makes it "No skill change": it is a tool to create a description for (see "Where each
-   piece of knowledge lives") and a ❌ row. A capability no user of the skill would ask for
-   (internal plumbing, operator-only settings) is not a skill change: mention it in the comment
-   (step 11), nothing more.
+1. **Understand the merged change.** Get the PR description and its list of changed files with the
+   GitHub tools, then read only the hunks that can matter to a client of the feature, with `git`
+   in the checkout (the PR's merge commit is in its history). For a spec source, read the merged
+   decision documents in full. Write down the facts that changed for a client of the feature: a
+   rule, a limit, a field, a capability, an outcome, an error. Refactors, metrics, logging, tests,
+   CI and dependency bumps change nothing.
 
-3. **Check the Kibana side.** Users and tools reach ${{ inputs.component-name }} through Kibana: the
-   unit routes (`routes/streams/unit/`), the distributor client (`lib/unit_config/`) and the unit
-   schema (`kbn-streams-schema`). If Kibana also states or checks the changed fact, Kibana must
-   change too before the skill update is true for users.
-
-4. **Find the existing skill-sync PR.** List open PRs in `${{ inputs.skill-repository }}` with the
+2. **Find the existing skill-sync PR.** List open PRs in `${{ inputs.skill-repository }}` with the
    label `skill-sync` against `${{ inputs.skill-base-branch }}`. If one covers the same facts, it is
-   the one to update. Read its body and diff.
+   the one to update: read its body, and check out its branch in `./skill-repo` now, so that every
+   later read sees its version of the knowledge files.
 
-5. **Find related upstream Kibana work.** If step 3 found Kibana work, search open and recently
-   merged PRs in `elastic/kibana` for it. Note what you find, with links. Do not guess: if you find
-   nothing, say so.
+3. **Find where the knowledge files state those facts.** Read every knowledge file once. Search them
+   for the old value (for example a regex, a number, a field name, a type). A statement the change
+   makes wrong, or a missing statement the agent needs, is a skill change.
+   **A new capability is a skill change** when a user of this skill would ask the agent about it or
+   to do it. Judge by the skill's description, not by today's tools. A missing tool never makes it
+   "No skill change": it is a tool to create a description for (see "Where each piece of knowledge
+   lives") and a ❌ row. A capability no user of the skill would ask for (internal plumbing,
+   operator-only settings) is not a skill change: mention it in the comment (step 10), nothing
+   more.
 
-6. **Apply precedence, then re-judge every status row**, on every run, before you decide.
+4. **Check the user-facing side.** Users and tools reach ${{ inputs.component-name }} through the
+   skill repository's code: its routes, its clients and its schemas. Find that code in the
+   checkout by the feature's own names. If it also states or checks the changed fact, it must
+   change too before the skill update is true for users. If it is missing, search open and
+   recently merged PRs in `elastic/kibana` for it and note them with links. Do not guess: if you
+   find nothing, say so.
+
+5. **Apply precedence, then re-judge every status row**, on every run, before you decide.
    a. Compare the merged PR's merge time with the `## Sources` table of the open skill PR, and
       decide by "Sources and precedence" whether this merge decides any facts.
    b. Sort each difference between this source and the finished feature into a decision (it
       changes knowledge) or unfinished work (it changes status only).
-   c. Re-judge every row by part, as "Sources and precedence" says. Record one line of evidence per
-      piece and part: the file, and whether it serves the part.
+   c. Re-judge every row by part, as "Sources and precedence" says, noting for each piece and part
+      the file that serves it, or that none does.
    d. A row whose status or note differs from the open skill PR's means the body must be updated.
-   Put the evidence of step c in the comment of step 11.
 
-7. **Decide one outcome:**
+6. **Decide one outcome:**
    - **No skill change**: no knowledge file states anything the change makes wrong, and the change
      adds nothing a user of the skill would ask about. Facts the agent reads at run time count as
      present.
@@ -306,13 +319,14 @@ mark it ❔ not checked yet. That component's own run will update it.
    - **Update the skill PR**: a matching one exists and it needs more changes, or its status
      section is out of date.
    - **Already covered**: a matching one exists, its knowledge files are correct, and every row
-     re-judged in step 6 (status and note) is exactly what its body already says. If any row
+     re-judged in step 5 (status and note) is exactly what its body already says. If any row
      differs, the outcome is "Update the skill PR", even when no file changes.
 
-   A change that still needs Kibana work before users see it is **not** "No skill change": it gets
-   a pending skill PR whose "Ready to merge?" is "No".
+   A change that still needs work elsewhere before users see it is **not** "No skill change": it
+   gets a pending skill PR whose "Ready to merge?" is "No". A decision found in step 5 always
+   means a knowledge-file change: the outcome cannot be a body-only update.
 
-8. **Edit or create the knowledge files**, when needed, by the table in "Where each piece of
+7. **Edit or create the knowledge files**, when needed, by the table in "Where each piece of
    knowledge lives". For each fact, name its kind, then its home, then write it there. For a new
    capability, the agent must end up knowing what it is for and when to offer it (skill), what each
    call takes and returns, every outcome or status in plain words, its limits and errors (tool
@@ -320,18 +334,17 @@ mark it ❔ not checked yet. That component's own run will update it.
    voice. Write everything as it must read once every piece has landed. If a test next to an edited
    file asserts the text you changed, update it too. Touch no other code.
 
-9. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
+8. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
    - `## What changes in the skill`: per edited file, what the agent is now told, in plain language.
    - `## Implementation status`: a table `| Piece | Status | Notes |` with one row for each of
      these pieces that the feature needs, using these names: ${{ inputs.implementation-pieces }}.
      Status is ✅ merged, 🟡 in progress, ❌ not started, or ❔ not checked yet, by the rules in
-     "Spec and implementation". Notes say what the piece delivers and what is missing (always for
+     "Sources and precedence". Notes say what the piece delivers and what is missing (always for
      🟡 and ❌), with `elastic/kibana` PR links where they exist. Rows for private components never
-     have a link. Leave out pieces the feature does not need, and keep rows an earlier run added,
-     re-judging their status when this merge gives you new evidence.
+     have a link. Leave out pieces the feature does not need, and keep rows an earlier run added.
    - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, its id
-     constant, the description file you created, the Kibana route it calls, and anything its
-     implementation needs that no description holds.
+     constant, the description file you created, what it calls, and anything its implementation
+     needs that no description holds.
    - `## Sources`: a table `| Source | Kind | Merged at (UTC) |`, one row per source that shaped the
      skill, named like the status rows (no links, no PR numbers). Add this merge; keep the others.
    - `## Spec gaps` (only when there are any): decisions an implementation made after the spec,
@@ -339,25 +352,31 @@ mark it ❔ not checked yet. That component's own run will update it.
      Informational: it never blocks the merge.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
 
-10. **Check before you publish.** Re-read every title, body, commit message and file you will
-    write to `${{ inputs.skill-repository }}`, and remove anything the hard rule forbids. In
-    particular, the status notes carry the evidence of step 6 only as part names and ✅/❌;
-    the files and lines stay in the private comment. A published body keeps an edit history, so
-    a leak cannot be taken back by editing.
+9. **Check before you publish.**
+   - Every fact under `## Spec gaps`, and every decision this merge made, is stated in the
+     knowledge files of the branch you publish. If not, go back to step 7.
+   - Re-read every title, body, commit message and file you will write to
+     `${{ inputs.skill-repository }}`, and remove anything the hard rule forbids. The status notes
+     carry the evidence of step 5 only as part names and ✅/❌. A published body keeps an edit
+     history, so a leak cannot be taken back by editing.
 
-    **Publish**, using only the safe-output tools:
+   **Publish**, using only the safe-output tools:
    - New skill PR: in `./skill-repo`, create a branch named `skill-sync/<short-topic>` from
      `${{ inputs.skill-base-branch }}`, commit the change with a commit message that follows the
      public rule, then call `create_pull_request`.
-   - Update the skill PR: check out its branch in `./skill-repo`, commit the change, then call
+   - Update the skill PR: on its branch in `./skill-repo`, commit the change, then call
      `push_to_pull_request_branch` with its number. If the body changed, call `update_pull_request`
      with the full new body.
    - Already covered, or only the status changed: call `update_pull_request` if the body changed,
      otherwise nothing.
 
-11. **Always comment on the merged PR** in `${{ github.repository }}` with `add_comment` (item
-    number ${{ inputs.merged-pr-number }}). Say which outcome you chose and why in two or three
-    sentences, name the knowledge files and statements involved, link the skill PR if there is one,
-    and list what is still missing before it can merge.
+10. **Always comment on the merged PR** in `${{ github.repository }}` with `add_comment` (item
+    number ${{ inputs.merged-pr-number }}). Keep it under 15 lines, in this shape:
+    - `**Outcome:** <outcome>`, with the skill PR link if there is one, and one sentence on why.
+    - `**Skill changes:**` one bullet per fact written to the knowledge files (fact → file), or
+      "none".
+    - `**Status:**` one bullet per row that changed (piece: old → new, the parts missing, the file
+      that shows it).
+    - `**Still missing before merge:**` one line.
 
 ${{ inputs.additional-instructions }}

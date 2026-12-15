@@ -22,6 +22,7 @@ it only by `component-name`.
 | `skill-repository` | `alexcams/kibana` | Repository that holds the skill |
 | `skill-base-branch` | `demo/skill-sync-copilot` | Branch that skill PRs target |
 | `skill-paths` | Streams Map skill, its tools, the tool ids and the unit design prompt | Files the agent learns from, one per line |
+| `skill-checkout-paths` | the Streams plugin `server/` and `common/`, and the Streams schema package | Folders of the skill repository to check out: the knowledge files and the code that serves the feature to users |
 | `component-name` | `the Streams backend` | Public name for the calling repository's component |
 | `implementation-pieces` | spec, backend, Kibana routes, distributor client, Agent Builder tools | Rows of the status table, one per line |
 | `source-kind` | `implementation` | `spec` for a repository of decisions (ADRs): it describes the feature, and the implementation still needs its own rows |
