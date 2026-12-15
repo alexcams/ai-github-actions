@@ -142,7 +142,8 @@ anything.
 2. **Read the skill** and the Kibana code next to it in `./skill-repo`. Users reach the backend only
    through the Kibana unit API (`routes/streams/unit/`) and the distributor client
    (`lib/unit_config/config_distributor_client.ts`). A backend capability that Kibana does not expose
-   yet is not available to the user.
+   yet is not available to the user *yet*, but it will be once Kibana lands its part: it still needs
+   a pending skill PR (see step 5).
 
 3. **Find the existing skill-sync PR.** List open PRs in `${{ inputs.skill-repository }}` with the
    label `skill-sync` against `${{ inputs.skill-base-branch }}`. There should be at most one. If there
@@ -154,15 +155,23 @@ anything.
    find nothing, say so.
 
 5. **Decide one outcome:**
-   - **No skill change**: nothing user-visible changed, or the skill is still accurate.
-   - **New skill PR**: no open skill-sync PR exists and the skill needs a change.
+   - **No skill change**: the change never affects what users can do through the agent (refactors,
+     metrics, logging, tests, CI, dependency bumps), or the skill already describes it correctly.
+   - **New skill PR**: no open skill-sync PR exists and the skill needs a change now or once the
+     rest of the work lands.
    - **Update the skill PR**: one exists and it needs more changes, or its status section is out of date.
    - **Already covered**: one exists and it is already correct and its status is current.
 
+   A backend change that will become user-visible once Kibana exposes it is **not** "No skill
+   change": it gets a pending skill PR (new, or an update to the existing one). Its status table
+   shows what is merged and what is missing, and "Ready to merge?" is "No". That PR is how the team
+   sees that the skill is waiting on other work.
+
 6. **Edit the skill**, when needed. Keep the skill's existing structure and voice. Change only what
-   this merge makes wrong or missing. When a capability exists in the backend but not yet in Kibana,
-   do not tell the agent it can use it: write the change the skill will need once it lands, and
-   explain in the PR body that it must not merge until then.
+   this merge makes wrong or missing. For a pending PR, write the skill as it must read once every
+   piece has landed (for example, replace a "cannot do X" limitation with how to do X), so that the
+   PR can merge as is when the status table is all ✅. The PR body explains that it must not merge
+   until then.
 
 7. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
    - `## What changes in the skill`: in plain language.
