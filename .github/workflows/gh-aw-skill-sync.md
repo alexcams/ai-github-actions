@@ -36,6 +36,7 @@ on:
         required: false
         default: |
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/unit_skill.ts
+          x-pack/platform/plugins/shared/streams/server/agent_builder/unit/tool_ids.ts
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/design_unit_tool.ts
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/get_unit_tool.ts
           x-pack/platform/plugins/shared/streams/server/agent_builder/unit/get_unit_stats_tool.ts
@@ -50,6 +51,16 @@ on:
         type: string
         required: false
         default: "implementation"
+      implementation-pieces:
+        description: "The pieces a feature can need before users get it, one per line, used as the rows of the status table"
+        type: string
+        required: false
+        default: |
+          the Streams spec
+          the Streams backend
+          Kibana API routes
+          Kibana distributor client
+          Agent Builder tools
       additional-instructions:
         description: "Repo-specific instructions appended to the agent prompt"
         type: string
@@ -155,25 +166,34 @@ given a file path. Links to `elastic/kibana` PRs are fine.
 The comment you post on the merged PR in `${{ github.repository }}` is private, so it may reference
 anything.
 
-## How the knowledge files work
+## Where each piece of knowledge lives
 
-They are layered, and each fact lives in one place:
-- The skill says how to talk to the user and when to call which tool. It names no API paths and no
-  unit rules.
-- Each tool's description says what the tool does and what it returns.
-- A prompt used by a tool (for example the unit design prompt) states the rules of the unit: its
-  shape, id rules, routing, the expression language, naming, how secrets are handled.
+Every fact the agent needs has exactly one home. Decide the home by the kind of fact, never by
+convenience. Learn the conventions (file names, id constants, description format, tone) from the
+existing files before you write.
 
-Some facts are not written in any knowledge file but read from ${{ inputs.component-name }} at run
-time, for example the component catalogue. A change to those needs no edit. Drafts are also
-checked by ${{ inputs.component-name }} and retried on its diagnostics, so a new check is enforced
-even if no file mentions it; a file that states the old rule still misleads the model into drafts
-that fail, and must be fixed.
+| Kind of fact | Home |
+|---|---|
+| When to use a capability, how to talk to the user about it, how to explain its results | The skill file: one section per capability, tools named through their id constants. No API paths, no field-by-field result formats. |
+| What one tool does, when (not) to use it, its inputs, every field and value it returns | That tool's description: the `description` of its `*_tool.ts` file. |
+| Rules a model follows when it writes something (unit shape, ids, expressions, naming, secrets) | The prompt file of the tool that writes it, for example the unit design prompt. |
+| Facts read from ${{ inputs.component-name }} at run time (for example the component catalogue) | Nowhere: no edit. |
 
-A knowledge file may be new: a skill section, a tool description or a prompt that the change
-needs. Write knowledge only. Never write a tool's implementation, registration or tests: when the
-agent needs a new tool, describe it in the PR body (what it does, its inputs, what it returns,
-which Kibana route it calls) and add a ❌ row for it in the status table.
+**Create a new file in exactly one case: a tool the skill needs does not exist.** Then, following
+the existing tools:
+1. Add its id constant to the file that defines the tool ids, named and built like the others. Do
+   **not** add it to the list of registered tool ids: the tool does not exist yet.
+2. Create `<name>_tool_description.ts` next to the existing tools, exporting the tool's description
+   as a constant, written in the same format as the existing tools' descriptions (summary,
+   **When to use**, **When NOT to use**, **Result** with every field and value).
+3. In the skill, add the capability's section and refer to the tool by its id constant.
+Never create a tool file, a handler, a schema, a registration or a test. Never create a prompt file
+for a tool that does not exist: what such a tool's prompt would need goes in `## Tools to build`.
+In every other case, edit the existing file that is the fact's home.
+
+The design tool's drafts are checked by ${{ inputs.component-name }} and retried on its diagnostics,
+so a new check is enforced even if no file mentions it; but a file that states the old rule still
+misleads the model into failing drafts, and must be fixed.
 
 ## Spec and implementation
 
@@ -196,15 +216,15 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
    error. Refactors, metrics, logging, tests, CI and dependency bumps change nothing.
 
 2. **Find where the knowledge files state those facts.** Read every knowledge file. Search them for
-   the old value (for example a regex, a number, a field name, a type). Only a statement that the
-   change makes wrong, or a missing statement that the agent needs to do its job, is a skill change.
+   the old value (for example a regex, a number, a field name, a type). A statement the change makes
+   wrong, or a missing statement the agent needs, is a skill change.
    **A new capability is a skill change** when a user of this skill would ask the agent about it or
-   to do it. Judge by the skill's description, not by today's tools. For example, trying a pipeline
-   on sample records before saving it belongs to a skill that builds and explains pipelines. That
-   no tool can reach the capability yet never makes it "No skill change": the PR adds the knowledge
-   now and describes the missing tool (step 8), and the tool gets a ❌ row. A capability no user of
-   the skill would ask for (internal plumbing, operator-only settings) is not a skill change:
-   mention it in the comment (step 10), nothing more.
+   to do it. Judge by the skill's description, not by today's tools: trying a pipeline on sample
+   records before saving it belongs to a skill that builds and explains pipelines. A missing tool
+   never makes it "No skill change": it is a tool to create a description for (see "Where each
+   piece of knowledge lives") and a ❌ row. A capability no user of the skill would ask for
+   (internal plumbing, operator-only settings) is not a skill change: mention it in the comment
+   (step 10), nothing more.
 
 3. **Check the Kibana side.** Users and tools reach ${{ inputs.component-name }} through Kibana: the
    unit routes (`routes/streams/unit/`), the distributor client (`lib/unit_config/`) and the unit
@@ -232,25 +252,24 @@ which Kibana route it calls) and add a ❌ row for it in the status table.
    A change that still needs Kibana work before users see it is **not** "No skill change": it gets
    a pending skill PR whose "Ready to merge?" is "No".
 
-7. **Edit or create the knowledge files**, when needed. For a new capability, add what the agent
-   must know to use it well: what it is for and when to offer it, what the user gets back (every
-   outcome or status, in plain words), its limits and errors, and how to explain a result. Put it
-   where it belongs: guidance on when to use it in the skill, and rules that a tool's prompt needs
-   in that prompt or in a new prompt file next to the others. Reference a tool that does not exist
-   yet by the id you propose for it in the PR body. Change only the statements that are wrong or missing,
-   in the file where that fact lives, keeping each file's structure and voice. Write them as they
-   must read once every piece has landed. If a test next to an edited file asserts the text you
-   changed, update it too. Do not touch other code.
+7. **Edit or create the knowledge files**, when needed, by the table in "Where each piece of
+   knowledge lives". For each fact, name its kind, then its home, then write it there. For a new
+   capability, the agent must end up knowing what it is for and when to offer it (skill), what each
+   call takes and returns, every outcome or status in plain words, its limits and errors (tool
+   description), and how to explain a result to the user (skill). Keep each file's structure and
+   voice. Write everything as it must read once every piece has landed. If a test next to an edited
+   file asserts the text you changed, update it too. Touch no other code.
 
 8. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
    - `## What changes in the skill`: per edited file, what the agent is now told, in plain language.
-   - `## Implementation status`: a table with one row per piece the change needs (for example
-     "${{ inputs.component-name }}", "Kibana unit API", "Kibana distributor client"), each marked
-     ✅ merged, 🟡 in progress (with the `elastic/kibana` PR link), or ❌ not started.
-     The "${{ inputs.component-name }}" row never has a link. Leave out pieces the change does not
-     need.
-   - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, the
-     proposed id, what it does, its inputs, what it returns and which Kibana route it calls.
+   - `## Implementation status`: one row for each of these pieces that the feature needs, using
+     these names: ${{ inputs.implementation-pieces }}. Mark each ✅ merged, 🟡 in progress (with
+     the `elastic/kibana` PR link), ❌ not started, or ❔ not checked yet (see "Spec and
+     implementation"). Rows for private components never have a link. Leave out pieces the feature
+     does not need, and keep rows an earlier run added.
+   - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, its id
+     constant, the description file you created, the Kibana route it calls, and anything its
+     implementation needs that no description holds.
    - `## Spec gaps` (only when there are any): behaviour the implementation has and the spec does
      not describe, each with one line on what the spec may need. Informational.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
