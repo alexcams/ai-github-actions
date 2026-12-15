@@ -90,6 +90,8 @@ safe-outputs:
     max: 1
     target: "*"
   create-pull-request:
+    # The visible footer links the calling repository's run; the hidden markers still name it.
+    footer: false
     target-repo: ${{ inputs.skill-repository }}
     base-branch: ${{ inputs.skill-base-branch }}
     allowed-branches: ["skill-sync/*"]
@@ -104,6 +106,8 @@ safe-outputs:
     required-labels: [skill-sync]
     github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
   update-pull-request:
+    # The visible footer links the calling repository's run; the hidden markers still name it.
+    footer: false
     target: "*"
     target-repo: ${{ inputs.skill-repository }}
     required-labels: [skill-sync]
