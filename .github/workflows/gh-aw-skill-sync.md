@@ -160,7 +160,7 @@ ${{ inputs.skill-paths }}
 Everything you write to `${{ inputs.skill-repository }}` (PR title, PR body, commit messages, file
 contents) is public. In those, never mention `${{ github.repository }}` by name, nor its PR numbers,
 titles, links, branch names, file paths, line numbers, API paths or endpoints, code or diff. Name
-its operations only by their feature names (for example "sample", "simulate"). Describe changes only as user-visible
+its parts only by the feature's own names for them. Describe changes only as user-visible
 behaviour or as rules of the unit, and refer to this component only as
 "${{ inputs.component-name }}". A spec decision may be named by its title, never linked, quoted or
 given a file path. Links to `elastic/kibana` PRs are fine.
@@ -196,31 +196,47 @@ The design tool's drafts are checked by ${{ inputs.component-name }} and retried
 so a new check is enforced even if no file mentions it; but a file that states the old rule still
 misleads the model into failing drafts, and must be fixed.
 
-## Spec and implementation
+## Sources and precedence
 
-- A **spec** source (an ADR or decision document) says how a feature must behave. It is the best
-  description of what the agent should know, but it is not shipped: every piece that implements it
-  still needs its own row.
-- An **implementation** source ships behaviour. When it does something the open skill PR does not
-  describe (for example an extra outcome or error), the implementation wins: it was reviewed with
-  the spec in mind. Update the skill to match and list the difference under `## Spec gaps` as
-  something the spec may need to catch up on. A spec gap never blocks the merge.
-- **A piece's status says how much of the whole feature it delivers, never just that a PR
-  merged.** The yardstick is the feature as the spec describes it. When you cannot read the spec,
-  use the feature as the open skill PR describes it (its knowledge files and body), which an
-  earlier spec run wrote from the spec. Only without either, use the feature as the merged PR
-  describes it.
-  - ✅ merged: the piece delivers every operation, field and outcome the feature needs from it.
-  - 🟡 in progress: it delivers part. Say what works and what is missing.
-  - ❌ not started: it delivers none of it.
-  For an implementation source, judge the calling repository as it is after the merge, not only
-  the diff: for each operation the feature needs, find the code that serves it, and treat a stub,
-  a "not implemented" answer (for example a 501) or a missing handler as missing. Judge the
-  Kibana rows the same way. A merge that completes one part of a feature moves its row to 🟡, not
-  ✅.
-- You only see the calling repository, the skill repository and public `elastic/kibana`. For a
-  row about another private component, keep the value the open skill PR already has; if there is
-  none, mark it ❔ not checked yet. That component's own run will update it.
+The skill PR always describes the **finished feature**: what the agent must know once every piece
+has landed. Two kinds of source shape it:
+- A **spec** source (an ADR or decision document) records an agreement on how the feature behaves.
+- An **implementation** source ships behaviour.
+This run's source is **${{ inputs.source-kind }}**.
+
+**The newest decision wins, on the facts it decides.** "Newest" is by merge time, never by when a
+run happens. The open skill PR records each source in its `## Sources` table with its merge time.
+- If the merged PR is newer than every source recorded there, it decides the facts it changes:
+  the knowledge files follow it. The other side records the difference. After a spec source, a
+  piece whose behaviour differs from the decision becomes 🟡 with "must catch up with the
+  decision: …". After an implementation source, the difference goes under `## Spec gaps`.
+- If a recorded source is newer than the merged PR (for example, a re-run of an old merge), do
+  not change knowledge files: only re-judge the status rows.
+
+**An implementation decides only what it ships working.** Unfinished work is never a decision: a
+missing part, a stub, a placeholder, a "not implemented" answer, a TODO, a limitation documented
+as temporary ("until …"), or a feature flag that is off. Those mean the piece has not finished, so
+they change its status (🟡, naming the missing part) and never the knowledge files or the spec
+gaps. Only behaviour that works and differs from, or adds to, the finished feature is a decision:
+a new outcome, a changed limit, a renamed field, an option removed on purpose.
+
+**A spec is optional.** Many features have none. Add the spec row only when a spec exists (this is
+a spec source, or the open skill PR already has the row), and never mark it ❌. Without a spec,
+the finished feature is what the implementations ship plus what their merged PRs say is still to
+come.
+
+**A piece's status says how much of the finished feature it delivers, never just that a PR
+merged.** List the feature's parts (operations, outcomes, fields) from the finished feature, not
+from the merged diff, which usually covers only some of them. For each piece you can see and each
+part, find the code that serves it, judging the repository as it is after the merge; unfinished
+work as defined above counts as missing.
+- ✅ merged: it serves every part the feature needs from it.
+- 🟡 in progress: it serves some. The note names each part with ✅ or ❌.
+- ❌ not started: it serves none.
+
+You only see the calling repository, the skill repository and public `elastic/kibana`. For a row
+about another private component, keep the value the open skill PR already has; if there is none,
+mark it ❔ not checked yet. That component's own run will update it.
 
 ## Steps
 
@@ -233,8 +249,7 @@ misleads the model into failing drafts, and must be fixed.
    the old value (for example a regex, a number, a field name, a type). A statement the change makes
    wrong, or a missing statement the agent needs, is a skill change.
    **A new capability is a skill change** when a user of this skill would ask the agent about it or
-   to do it. Judge by the skill's description, not by today's tools: trying a pipeline on sample
-   records before saving it belongs to a skill that builds and explains pipelines. A missing tool
+   to do it. Judge by the skill's description, not by today's tools. A missing tool
    never makes it "No skill change": it is a tool to create a description for (see "Where each
    piece of knowledge lives") and a ❌ row. A capability no user of the skill would ask for
    (internal plumbing, operator-only settings) is not a skill change: mention it in the comment
@@ -253,19 +268,15 @@ misleads the model into failing drafts, and must be fixed.
    merged PRs in `elastic/kibana` for it. Note what you find, with links. Do not guess: if you find
    nothing, say so.
 
-6. **Re-judge every status row**, on every run, before you decide.
-   a. List the feature's operations by name (for example `sample` and `simulate`), from where the
-      feature is described (see "Spec and implementation"), not from the merged diff. The merged
-      PR usually covers only some of them.
-   b. For each piece you can see, and for **each** operation, search that piece's code for the
-      handler that serves it and read it. Record one line per operation: the file, and whether it
-      serves the operation or not (a stub, `not implemented`, a 501, or no handler means not).
-      Search for those markers explicitly, for example with
-      `grep -rn -iE "not implemented|NotImplemented|501"` over the piece's code.
-   c. The piece is ✅ only if every operation is served, ❌ if none is, otherwise 🟡. Its note
-      names every operation with ✅ or ❌, for example "simulate ✅, sample ❌ (answers 501)".
+6. **Apply precedence, then re-judge every status row**, on every run, before you decide.
+   a. Compare the merged PR's merge time with the `## Sources` table of the open skill PR, and
+      decide by "Sources and precedence" whether this merge decides any facts.
+   b. Sort each difference between this source and the finished feature into a decision (it
+      changes knowledge) or unfinished work (it changes status only).
+   c. Re-judge every row by part, as "Sources and precedence" says. Record one line of evidence per
+      piece and part: the file, and whether it serves the part.
    d. A row whose status or note differs from the open skill PR's means the body must be updated.
-   Put the per-operation evidence of step b in the comment of step 11.
+   Put the evidence of step c in the comment of step 11.
 
 7. **Decide one outcome:**
    - **No skill change**: no knowledge file states anything the change makes wrong, and the change
@@ -302,13 +313,16 @@ misleads the model into failing drafts, and must be fixed.
    - `## Tools to build` (only when the skill needs a tool that does not exist): per tool, its id
      constant, the description file you created, the Kibana route it calls, and anything its
      implementation needs that no description holds.
-   - `## Spec gaps` (only when there are any): behaviour the implementation has and the spec does
-     not describe, each with one line on what the spec may need. Informational.
+   - `## Sources`: a table `| Source | Kind | Merged at (UTC) |`, one row per source that shaped the
+     skill, named like the status rows (no links, no PR numbers). Add this merge; keep the others.
+   - `## Spec gaps` (only when there are any): decisions an implementation made after the spec,
+     which the spec does not describe, each with one line on what the spec may need.
+     Informational: it never blocks the merge.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
 
 10. **Check before you publish.** Re-read every title, body, commit message and file you will
     write to `${{ inputs.skill-repository }}`, and remove anything the hard rule forbids. In
-    particular, the status notes carry the evidence of step 6 only as operation names and ✅/❌;
+    particular, the status notes carry the evidence of step 6 only as part names and ✅/❌;
     the files and lines stay in the private comment. A published body keeps an edit history, so
     a leak cannot be taken back by editing.
 
