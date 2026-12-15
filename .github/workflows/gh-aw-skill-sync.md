@@ -1,4 +1,5 @@
 ---
+inlined-imports: true
 name: "Skill Sync"
 description: "After a merge, check whether an AI agent skill in another repository is out of date, and open or update one draft PR for it"
 engine:
