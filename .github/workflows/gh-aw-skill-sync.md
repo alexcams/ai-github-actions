@@ -80,13 +80,12 @@ tools:
   bash: true
 safe-outputs:
   activation-comments: false
-  # Phase 1 (dry run): the writes to the skill repository are staged and only previewed in the
-  # run summary. Phase 2: remove the three `staged: true` lines once SKILL_SYNC_TOKEN exists.
+  # Writes to the skill repository use SKILL_SYNC_TOKEN. Add `staged: true` to an output to only
+  # preview it in the run summary.
   add-comment:
     max: 1
     target: "*"
   create-pull-request:
-    staged: true
     target-repo: ${{ inputs.skill-repository }}
     base-branch: ${{ inputs.skill-base-branch }}
     allowed-branches: ["skill-sync/*"]
@@ -96,13 +95,11 @@ safe-outputs:
     fallback-as-issue: false
     github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
   push-to-pull-request-branch:
-    staged: true
     target: "*"
     target-repo: ${{ inputs.skill-repository }}
     required-labels: [skill-sync]
     github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
   update-pull-request:
-    staged: true
     target: "*"
     target-repo: ${{ inputs.skill-repository }}
     required-labels: [skill-sync]
