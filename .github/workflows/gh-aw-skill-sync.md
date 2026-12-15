@@ -2,6 +2,10 @@
 inlined-imports: true
 name: "Skill Sync"
 description: "After a merge, check whether an AI agent skill in another repository is out of date, and open or update one draft PR for it"
+imports:
+  - gh-aw-fragments/rigor.md
+  - gh-aw-fragments/formatting.md
+  - gh-aw-fragments/mcp-pagination.md
 engine:
   id: copilot
   copilot-sdk: true
@@ -66,10 +70,16 @@ on:
         type: string
         required: false
         default: ""
+      setup-commands:
+        description: "Shell commands to run before the agent starts (dependency install, build, etc.)"
+        type: string
+        required: false
+        default: ""
     secrets:
       SKILL_SYNC_TOKEN:
         description: "Token with Contents and Pull requests write on the skill repository"
         required: false
+  roles: [admin, maintainer, write]
 concurrency:
   group: skill-sync-${{ inputs.skill-repository }}
   cancel-in-progress: false
@@ -134,6 +144,14 @@ safe-outputs:
     target-repo: ${{ inputs.skill-repository }}
     required-labels: [skill-sync]
     github-token: ${{ secrets.SKILL_SYNC_TOKEN }}
+steps:
+  - name: Repo-specific setup
+    if: ${{ inputs.setup-commands != '' }}
+    env:
+      SETUP_COMMANDS: ${{ inputs.setup-commands }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    run: eval "$SETUP_COMMANDS"
 ---
 
 # Keep an AI agent skill in sync
@@ -146,7 +164,7 @@ one draft skill PR up to date.
 - Skill repository: `${{ inputs.skill-repository }}`, branch `${{ inputs.skill-base-branch }}`,
   checked out at `./skill-repo` (sparse: Agent Builder skills and tools, the unit copilot, the unit
   routes, the distributor client, the unit schema).
-- The calling repository is a **${{ inputs.source-kind }}** source (see "Spec and implementation").
+- The calling repository is a **${{ inputs.source-kind }}** source (see "Sources and precedence").
 - What the agent learns from, relative to `./skill-repo` (the "knowledge files"):
 
 ```
@@ -165,7 +183,8 @@ behaviour or as rules of the unit, and refer to this component only as
 "${{ inputs.component-name }}". A spec decision may be named by its title, never linked, quoted or
 given a file path. Links to `elastic/kibana` PRs are fine.
 The comment you post on the merged PR in `${{ github.repository }}` is private, so it may reference
-anything.
+anything. This rule overrides the shared formatting and rigor guidance: evidence with file paths and
+line numbers goes only in that private comment.
 
 ## Where each piece of knowledge lives
 
