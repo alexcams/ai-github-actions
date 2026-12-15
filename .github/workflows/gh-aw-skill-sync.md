@@ -237,7 +237,7 @@ misleads the model into failing drafts, and must be fixed.
    never makes it "No skill change": it is a tool to create a description for (see "Where each
    piece of knowledge lives") and a ❌ row. A capability no user of the skill would ask for
    (internal plumbing, operator-only settings) is not a skill change: mention it in the comment
-   (step 10), nothing more.
+   (step 11), nothing more.
 
 3. **Check the Kibana side.** Users and tools reach ${{ inputs.component-name }} through Kibana: the
    unit routes (`routes/streams/unit/`), the distributor client (`lib/unit_config/`) and the unit
@@ -252,7 +252,14 @@ misleads the model into failing drafts, and must be fixed.
    merged PRs in `elastic/kibana` for it. Note what you find, with links. Do not guess: if you find
    nothing, say so.
 
-6. **Decide one outcome:**
+6. **Re-judge every status row**, on every run, before you decide. List the operations, fields
+   and outcomes the feature needs (see "Spec and implementation" for where the feature is
+   described). For each piece you can see, find the code that serves each of them and write down
+   the evidence: a file and what it does, or what is missing (for example, a handler that answers
+   501). From that evidence set the piece's status and its note. A row whose status or note
+   differs from the open skill PR's means the body must be updated.
+
+7. **Decide one outcome:**
    - **No skill change**: no knowledge file states anything the change makes wrong, and the change
      adds nothing a user of the skill would ask about. Facts the agent reads at run time count as
      present.
@@ -260,12 +267,14 @@ misleads the model into failing drafts, and must be fixed.
      now or once the rest of the work lands.
    - **Update the skill PR**: a matching one exists and it needs more changes, or its status
      section is out of date.
-   - **Already covered**: a matching one exists, it is correct and its status is current.
+   - **Already covered**: a matching one exists, its knowledge files are correct, and every row
+     re-judged in step 6 (status and note) is exactly what its body already says. If any row
+     differs, the outcome is "Update the skill PR", even when no file changes.
 
    A change that still needs Kibana work before users see it is **not** "No skill change": it gets
    a pending skill PR whose "Ready to merge?" is "No".
 
-7. **Edit or create the knowledge files**, when needed, by the table in "Where each piece of
+8. **Edit or create the knowledge files**, when needed, by the table in "Where each piece of
    knowledge lives". For each fact, name its kind, then its home, then write it there. For a new
    capability, the agent must end up knowing what it is for and when to offer it (skill), what each
    call takes and returns, every outcome or status in plain words, its limits and errors (tool
@@ -273,7 +282,7 @@ misleads the model into failing drafts, and must be fixed.
    voice. Write everything as it must read once every piece has landed. If a test next to an edited
    file asserts the text you changed, update it too. Touch no other code.
 
-8. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
+9. **Write the PR body** (new PR, or the full refreshed body for an update) with these sections:
    - `## What changes in the skill`: per edited file, what the agent is now told, in plain language.
    - `## Implementation status`: a table `| Piece | Status | Notes |` with one row for each of
      these pieces that the feature needs, using these names: ${{ inputs.implementation-pieces }}.
@@ -289,7 +298,7 @@ misleads the model into failing drafts, and must be fixed.
      not describe, each with one line on what the spec may need. Informational.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
 
-9. **Publish**, using only the safe-output tools:
+10. **Publish**, using only the safe-output tools:
    - New skill PR: in `./skill-repo`, create a branch named `skill-sync/<short-topic>` from
      `${{ inputs.skill-base-branch }}`, commit the change with a commit message that follows the
      public rule, then call `create_pull_request`.
@@ -299,7 +308,7 @@ misleads the model into failing drafts, and must be fixed.
    - Already covered, or only the status changed: call `update_pull_request` if the body changed,
      otherwise nothing.
 
-10. **Always comment on the merged PR** in `${{ github.repository }}` with `add_comment` (item
+11. **Always comment on the merged PR** in `${{ github.repository }}` with `add_comment` (item
     number ${{ inputs.merged-pr-number }}). Say which outcome you chose and why in two or three
     sentences, name the knowledge files and statements involved, link the skill PR if there is one,
     and list what is still missing before it can merge.
