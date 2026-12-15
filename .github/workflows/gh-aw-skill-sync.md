@@ -159,7 +159,8 @@ ${{ inputs.skill-paths }}
 
 Everything you write to `${{ inputs.skill-repository }}` (PR title, PR body, commit messages, file
 contents) is public. In those, never mention `${{ github.repository }}` by name, nor its PR numbers,
-titles, links, branch names, file paths, code or diff. Describe changes only as user-visible
+titles, links, branch names, file paths, line numbers, API paths or endpoints, code or diff. Name
+its operations only by their feature names (for example "sample", "simulate"). Describe changes only as user-visible
 behaviour or as rules of the unit, and refer to this component only as
 "${{ inputs.component-name }}". A spec decision may be named by its title, never linked, quoted or
 given a file path. Links to `elastic/kibana` PRs are fine.
@@ -305,7 +306,13 @@ misleads the model into failing drafts, and must be fixed.
      not describe, each with one line on what the spec may need. Informational.
    - `## Ready to merge?`: "Yes" only when every row is ✅. Otherwise "No", and what is missing.
 
-10. **Publish**, using only the safe-output tools:
+10. **Check before you publish.** Re-read every title, body, commit message and file you will
+    write to `${{ inputs.skill-repository }}`, and remove anything the hard rule forbids. In
+    particular, the status notes carry the evidence of step 6 only as operation names and ✅/❌;
+    the files and lines stay in the private comment. A published body keeps an edit history, so
+    a leak cannot be taken back by editing.
+
+    **Publish**, using only the safe-output tools:
    - New skill PR: in `./skill-repo`, create a branch named `skill-sync/<short-topic>` from
      `${{ inputs.skill-base-branch }}`, commit the change with a commit message that follows the
      public rule, then call `create_pull_request`.
