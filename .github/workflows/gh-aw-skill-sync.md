@@ -305,7 +305,9 @@ evidence, here and in the comment.
 
 3. **Find where the knowledge files state those facts.** Read every knowledge file once. Search them
    for the old value (for example a regex, a number, a field name, a type). A statement the change
-   makes wrong, or a missing statement the agent needs, is a skill change.
+   makes wrong, or a missing statement the agent needs, is a skill change. A field or value that a
+   tool returns to the agent, and that this merge adds or changes, is a missing statement when that
+   tool's description does not explain it (see "Where each piece of knowledge lives").
    **A new capability is a skill change** when a user of this skill would ask the agent about it or
    to do it. Judge by the skill's description, not by today's tools. A missing tool never makes it
    "No skill change": it is a tool to create a description for (see "Where each piece of knowledge
