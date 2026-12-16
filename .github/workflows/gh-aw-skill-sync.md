@@ -272,6 +272,21 @@ parts you need (`grep -n` with context, or a line range) when a file is long. Do
 diffs or tool outputs and page through them. Do not look up line numbers: a file path is enough
 evidence, here and in the comment.
 
+0. **Relevance gate: stop early when the merge cannot concern the skill.** Before reading any
+   diff or knowledge file, gather only:
+   - the merged PR's title, description and the names of its changed files;
+   - what the skill teaches: the skill file's `description` and its section names (`grep` them;
+     do not read the whole file);
+   - the titles of open PRs in `${{ inputs.skill-repository }}` with the label `skill-sync`.
+
+   Continue to step 1 if the merge could change, add or finish anything a user of the skill would
+   ask the agent about (the things it builds, their parts and names, limits, results, outcomes,
+   what it reports), or if it touches a feature an open skill-sync PR tracks. Otherwise call
+   `noop` with one sentence saying why, and stop: no comment, no further reads. Typical stops:
+   internal operations (scaling, deployment, rollout plumbing), internal telemetry, CI, meeting
+   notes, and decisions about features the skill does not cover. When in doubt, continue: a
+   missed skill change costs more than a full run.
+
 1. **Understand the merged change.** Get the PR description and its list of changed files with the
    GitHub tools, then read only the hunks that can matter to a client of the feature, with `git`
    in the checkout (the PR's merge commit is in its history). For a spec source, read the merged
@@ -370,7 +385,7 @@ evidence, here and in the comment.
    - Already covered, or only the status changed: call `update_pull_request` if the body changed,
      otherwise nothing.
 
-10. **Always comment on the merged PR** in `${{ github.repository }}` with `add_comment` (item
+10. **Comment on the merged PR** (every run that passed step 0) in `${{ github.repository }}` with `add_comment` (item
     number ${{ inputs.merged-pr-number }}). Keep it under 15 lines, in this shape:
     - `**Outcome:** <outcome>`, with the skill PR link if there is one, and one sentence on why.
     - `**Skill changes:**` one bullet per fact written to the knowledge files (fact → file), or

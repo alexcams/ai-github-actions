@@ -40,6 +40,22 @@ The caller grants `contents: write` (the gh-aw safe-output jobs require it), `is
 `pull-requests: write` and `copilot-requests: write`. Limit the trigger with `paths:` to what the
 skill can depend on, such as the API specs. See `example.yml`.
 
+### Which merges run it
+
+Paths can't separate relevant merges from the rest when every decision lives in one folder. So
+the workflow starts with a cheap relevance gate: it reads only the merged PR's title, description
+and file names, the skill's description and section names, and the open skill-sync PRs. When the
+merge cannot concern the skill (operations, internal telemetry, meeting notes, features the skill
+does not cover), it stops with `noop` and posts nothing. When in doubt it runs in full.
+
+In the streams-spec history, about half of the decision PRs would stop at the gate, about a
+quarter would change the skill, and the rest are borderline.
+
+A future option is an opt-in label (for example `agent-skill`) that the caller requires in its
+`if:`, or a matching field in the decision's front matter. It is free and deterministic, but
+depends on authors remembering it, and a miss is silent. It can be combined with the gate: the
+label forces a full run, and its absence leaves the decision to the gate.
+
 ## Status
 
 Proof of concept. Next steps:
