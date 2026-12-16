@@ -1,7 +1,7 @@
 ---
 inlined-imports: true
 name: "Skill Sync"
-description: "After a merge, check whether an AI agent skill in another repository is out of date, and open or update one draft PR for it"
+description: "After a merge, check whether an AI agent skill in another repository is out of date, and open or update one draft PR per feature for it"
 imports:
   - gh-aw-fragments/rigor.md
   - gh-aw-fragments/formatting.md
@@ -254,7 +254,8 @@ come.
 merged.** List the feature's parts (operations, outcomes, fields) from the finished feature, not
 from the merged diff, which usually covers only some of them. For each piece you can see and each
 part, find the code that serves it, judging the repository as it is after the merge; unfinished
-work as defined above counts as missing.
+work as defined above counts as missing. For code in the skill repository, what counts is
+`${{ inputs.skill-base-branch }}`, where the skill PR merges: code there is delivered.
 - ✅ merged: it serves every part the feature needs from it.
 - 🟡 in progress: it serves some. The note names each part with ✅ or ❌.
 - ❌ not started: it serves none.
@@ -295,9 +296,12 @@ evidence, here and in the comment.
    CI and dependency bumps change nothing.
 
 2. **Find the existing skill-sync PR.** List open PRs in `${{ inputs.skill-repository }}` with the
-   label `skill-sync` against `${{ inputs.skill-base-branch }}`. If one covers the same facts, it is
-   the one to update: read its body, and check out its branch in `./skill-repo` now, so that every
-   later read sees its version of the knowledge files.
+   label `skill-sync` against `${{ inputs.skill-base-branch }}`. Each skill PR covers one feature,
+   so that its status and "Ready to merge?" depend on that feature alone. If one is about the same
+   feature as this merge, it is the one to update: read its body, and check out its branch in
+   `./skill-repo` now, so that every later read sees its version of the knowledge files. A PR
+   about another feature is left untouched, even when this merge also needs a skill change: that
+   change gets a new skill PR.
 
 3. **Find where the knowledge files state those facts.** Read every knowledge file once. Search them
    for the old value (for example a regex, a number, a field name, a type). A statement the change
